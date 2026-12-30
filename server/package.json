@@ -1,0 +1,1 @@
+{"name":"hms-server","private":true,"type":"module","dependencies":{"@prisma/adapter-pg":"^7.10.1","@prisma/client":"^7.10.1","dotenv":"^18.0.10"},"devDependencies":{"@types/node":"^26.6.12","prisma":"^7.10.1","tsx":"^4.23.18","typescript":"^6.0.3"},"allowScripts":{"prisma@7.10.1":true,"@prisma/engines@7.10.1":true,"esbuild@0.28.2":true}}
