@@ -15,6 +15,7 @@ export const env = z
     SMTP_HOST: z.string().default("localhost"),
     SMTP_PORT: z.coerce.number().default(1025),
     MAIL_FROM: z.string().default("Hotel <no-reply@hotel.local>"),
+    HOTEL_TZ: z.string().default("Africa/Addis_Ababa"),
     NODE_ENV: z.string().default("development"),
   })
   .parse(process.env);

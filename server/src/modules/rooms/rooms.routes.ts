@@ -39,3 +39,13 @@ roomsRouter.delete("/:id", requireAdmin, async (req, res) => {
   await audit("room_deleted", res.locals.user.id, removed.number);
   res.status(204).end();
 });
+
+// Any staff member can mark a cleaned room as ready
+roomsRouter.post("/:id/ready", async (req, res) => {
+  const updated = await db.room.update({
+    where: { id: String(req.params.id), status: "CLEANING" },
+    data: { status: "AVAILABLE" },
+  });
+  await audit("room_ready", res.locals.user.id, updated.number);
+  res.json(updated);
+});

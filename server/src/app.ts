@@ -5,8 +5,11 @@ import session from "express-session";
 import helmet from "helmet";
 import { ZodError } from "zod";
 import { env } from "./env.js";
+import { HttpError } from "./lib/http-error.js";
 import { requireAdmin, requireAuth } from "./middleware/auth.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
+import { dashboardRouter } from "./modules/dashboard/dashboard.routes.js";
+import { bookingsRouter } from "./modules/bookings/bookings.routes.js";
 import { guestsRouter } from "./modules/guests/guests.routes.js";
 import { roomsRouter } from "./modules/rooms/rooms.routes.js";
 import { staffRouter } from "./modules/staff/staff.routes.js";
@@ -45,6 +48,8 @@ app.use("/api/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 100 }), authRo
 app.use("/api/rooms", requireAuth, roomsRouter);
 app.use("/api/guests", requireAuth, guestsRouter);
 app.use("/api/staff", requireAuth, requireAdmin, staffRouter);
+app.use("/api/bookings", requireAuth, bookingsRouter);
+app.use("/api/dashboard", requireAuth, dashboardRouter);
 
 // Known database and input errors get a clear answer; the rest stay private
 const known: Record<string, [number, string]> = {
@@ -54,6 +59,14 @@ const known: Record<string, [number, string]> = {
 };
 
 const onError: ErrorRequestHandler = (error, _req, res, _next) => {
+  if (error instanceof HttpError) {
+    res.status(error.status).json({ error: error.message });
+    return;
+  }
+  if (/booking_no_overlap|23P01/.test(String(error))) {
+    res.status(409).json({ error: "Room is already booked for those dates" });
+    return;
+  }
   if (error instanceof ZodError) {
     res.status(400).json({ error: "Invalid input", fields: error.issues.map((i) => i.path.join(".")) });
     return;
