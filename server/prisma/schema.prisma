@@ -32,20 +32,10 @@ model User {
   googleId      String?        @unique
   role          Role           @default(RECEPTIONIST)
   isActive      Boolean        @default(true)
-  totpSecret    String?
-  totpEnabled   Boolean        @default(false)
   createdAt     DateTime       @default(now())
-  recoveryCodes RecoveryCode[]
   auditLogs     AuditLog[]
 }
 
-model RecoveryCode {
-  id       String    @id @default(uuid())
-  userId   String
-  codeHash String
-  usedAt   DateTime?
-  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
 
 model Room {
   id            String     @id @default(uuid())
