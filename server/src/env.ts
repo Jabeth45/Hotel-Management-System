@@ -12,6 +12,9 @@ export const env = z
     ADMIN_EMAIL: z.email(),
     API_URL: z.url().default("http://localhost:4000"),
     APP_URL: z.url().default("http://localhost:4000/api/auth/me"),
+    SMTP_HOST: z.string().default("localhost"),
+    SMTP_PORT: z.coerce.number().default(1025),
+    MAIL_FROM: z.string().default("Hotel <no-reply@hotel.local>"),
     NODE_ENV: z.string().default("development"),
   })
   .parse(process.env);

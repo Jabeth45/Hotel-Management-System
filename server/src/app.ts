@@ -3,8 +3,13 @@ import express, { type ErrorRequestHandler } from "express";
 import { rateLimit } from "express-rate-limit";
 import session from "express-session";
 import helmet from "helmet";
+import { ZodError } from "zod";
 import { env } from "./env.js";
+import { requireAdmin, requireAuth } from "./middleware/auth.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
+import { guestsRouter } from "./modules/guests/guests.routes.js";
+import { roomsRouter } from "./modules/rooms/rooms.routes.js";
+import { staffRouter } from "./modules/staff/staff.routes.js";
 
 const app = express();
 const PgStore = connectPgSimple(session);
@@ -37,8 +42,31 @@ app.use(
 );
 
 app.use("/api/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 100 }), authRouter);
+app.use("/api/rooms", requireAuth, roomsRouter);
+app.use("/api/guests", requireAuth, guestsRouter);
+app.use("/api/staff", requireAuth, requireAdmin, staffRouter);
+
+// Known database and input errors get a clear answer; the rest stay private
+const known: Record<string, [number, string]> = {
+  P2002: [409, "That already exists"],
+  P2003: [409, "It is still used by other records"],
+  P2025: [404, "Not found"],
+};
 
 const onError: ErrorRequestHandler = (error, _req, res, _next) => {
+  if (error instanceof ZodError) {
+    res.status(400).json({ error: "Invalid input", fields: error.issues.map((i) => i.path.join(".")) });
+    return;
+  }
+  const match = known[error?.code];
+  if (match) {
+    res.status(match[0]).json({ error: match[1] });
+    return;
+  }
+  if (error?.type === "entity.parse.failed") {
+    res.status(400).json({ error: "Invalid JSON" });
+    return;
+  }
   console.error(error);
   res.status(500).json({ error: "Something went wrong" });
 };
