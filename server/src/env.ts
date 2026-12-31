@@ -1,0 +1,17 @@
+import { config } from "dotenv";
+import { z } from "zod";
+
+config({ path: "../.env", quiet: true });
+
+export const env = z
+  .object({
+    DATABASE_URL: z.string().min(1),
+    GOOGLE_CLIENT_ID: z.string().min(1),
+    GOOGLE_CLIENT_SECRET: z.string().min(1),
+    SESSION_SECRET: z.string().min(32),
+    ADMIN_EMAIL: z.email(),
+    API_URL: z.url().default("http://localhost:4000"),
+    APP_URL: z.url().default("http://localhost:4000/api/auth/me"),
+    NODE_ENV: z.string().default("development"),
+  })
+  .parse(process.env);
