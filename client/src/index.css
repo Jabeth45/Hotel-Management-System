@@ -3,6 +3,7 @@
 @theme {
   --color-bg: #0f1115;
   --color-card: #181b22;
+  --color-soft: #20242d;
   --color-line: #262a33;
   --color-text: #e6e8ec;
   --color-muted: #9aa1ad;
@@ -13,6 +14,38 @@
   color-scheme: dark;
 }
 
+:root[data-theme="light"] {
+  --color-bg: #eceef1;
+  --color-card: #ffffff;
+  --color-soft: #f3f4f6;
+  --color-line: #dde0e5;
+  --color-text: #1c2233;
+  --color-muted: #646b7a;
+  color-scheme: light;
+}
+
 body {
   @apply bg-bg text-text antialiased;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-card;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-line bg-soft px-3 py-2 text-sm outline-none focus:border-accent;
+  }
+
+  .btn {
+    @apply cursor-pointer rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50;
+  }
+
+  .btn-line {
+    @apply cursor-pointer rounded-lg border border-line px-3 py-1.5 text-sm hover:border-accent hover:text-accent;
+  }
+
+  dialog {
+    @apply m-auto w-[min(28rem,92vw)] rounded-2xl border border-line bg-card p-6 text-text backdrop:bg-black/60;
+  }
 }

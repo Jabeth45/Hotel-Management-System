@@ -62,6 +62,7 @@ export default function Dashboard({ user }: { user: User }) {
 
   return (
     <div className="space-y-6">
+      <h1 className="text-xl font-semibold">{user.role === "ADMIN" ? "Admin dashboard" : "Front desk"}</h1>
       {error && (
         <p role="alert" className="rounded-xl border border-accent/50 bg-accent/10 p-3 text-sm">
           {error}

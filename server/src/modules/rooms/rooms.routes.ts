@@ -11,12 +11,44 @@ const room = z.object({
   floor: z.number().int().min(0).max(100),
   pricePerNight: z.number().positive().max(1_000_000),
   status: z.enum(["AVAILABLE", "OCCUPIED", "CLEANING", "MAINTENANCE"]).optional(),
+  description: z.string().trim().max(1000).optional(),
+  sizeSqft: z.number().int().positive().max(100_000).optional(),
+  capacityAdults: z.number().int().min(1).max(20).optional(),
+  capacityChildren: z.number().int().min(0).max(20).optional(),
+  bedType: z.string().trim().max(80).optional(),
+  meeting: z.string().trim().max(80).optional(),
+  technology: z.string().trim().max(80).optional(),
+  bathroom: z.string().trim().max(80).optional(),
+  accessibility: z.string().trim().max(80).optional(),
+  kitchen: z.string().trim().max(80).optional(),
+  perk: z.string().trim().max(120).optional(),
+  // Only https links or files from client/public/rooms
+  images: z.array(z.string().max(500).regex(/^(https:\/\/|\/rooms\/)/)).max(8).optional(),
 });
 
 export const roomsRouter = Router();
 
 roomsRouter.get("/", async (_req, res) => {
   res.json(await db.room.findMany({ orderBy: { number: "asc" } }));
+});
+
+roomsRouter.get("/:id", async (req, res) => {
+  const found = await db.room.findUnique({
+    where: { id: String(req.params.id) },
+    include: {
+      bookings: {
+        where: { status: { not: "CANCELLED" } },
+        include: { guest: true },
+        orderBy: { checkIn: "desc" },
+        take: 100,
+      },
+    },
+  });
+  if (!found) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  res.json(found);
 });
 
 roomsRouter.post("/", requireAdmin, async (req, res) => {
