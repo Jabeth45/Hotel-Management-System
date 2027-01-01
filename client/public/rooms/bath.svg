@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">
+  <rect width="400" height="260" fill="#d6d9d8"/><rect y="200" width="400" height="60" fill="#6b6f74"/>
+  <circle cx="115" cy="80" r="48" fill="#eef4f6" stroke="#4d5359" stroke-width="7"/><rect x="50" y="145" width="130" height="55" rx="6" fill="#4a3a2e"/>
+  <path d="M220 150h150v20a45 45 0 0 1-45 45h-60a45 45 0 0 1-45-45z" fill="#ffffff"/><path d="M345 150V95h-30" fill="none" stroke="#4d5359" stroke-width="8"/>
+</svg>

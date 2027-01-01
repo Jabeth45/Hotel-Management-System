@@ -45,6 +45,19 @@ model Room {
   pricePerNight Decimal    @db.Decimal(10, 2)
   status        RoomStatus @default(AVAILABLE)
   bookings      Booking[]
+
+  description      String?
+  sizeSqft         Int?
+  capacityAdults   Int      @default(2)
+  capacityChildren Int      @default(0)
+  bedType          String?
+  meeting          String?
+  technology       String?
+  bathroom         String?
+  accessibility    String?
+  kitchen          String?
+  perk             String?
+  images           String[] @default([])
 }
 
 model Guest {
