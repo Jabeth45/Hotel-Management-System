@@ -1,70 +1,56 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { Navigate, Route, Routes, useSearchParams } from "react-router";
 import Layout from "./components/Layout";
+import { EmptyState, ErrorState, Loading } from "./components/ui/States";
 import SignIn from "./features/auth/SignIn";
-import BookingsPage from "./features/bookings/BookingsPage";
-import GuestsPage from "./features/guests/GuestsPage";
-import OverviewPage from "./features/overview/OverviewPage";
+import Overview from "./features/overview/Overview";
 import RoomsPage from "./features/rooms/RoomsPage";
-import StaffPage from "./features/staff/StaffPage";
-import { api, ApiError, type User } from "./lib/api";
+import { api, type User } from "./lib/api";
+import { useMe } from "./lib/queries";
+
+function Rooms({ user }: { user: User }) {
+  const [params] = useSearchParams();
+  return <RoomsPage user={user} search={params.get("room") ?? ""} />;
+}
+
+function NotBuilt({ title }: { title: string }) {
+  return (
+    <>
+      <h1 className="text-xl font-semibold">{title}</h1>
+      <EmptyState text="This page is not built yet." />
+    </>
+  );
+}
 
 export default function App() {
-  const qc = useQueryClient();
+  const me = useMe();
+  const queryClient = useQueryClient();
 
-  const {
-    data: user,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ["me"],
-    queryFn: async () => {
-      try {
-        return await api<User>("/auth/me");
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 401) return null;
-        throw e;
-      }
-    },
-    retry: false,
-  });
-
-  const signOutMutation = useMutation({
-    mutationFn: () => api("/auth/logout", "POST"),
-    onSuccess: () => {
-      qc.setQueryData(["me"], null);
-      qc.clear();
-    },
-  });
-
-  if (isLoading) {
+  if (me.isPending) return <div className="p-8"><Loading /></div>;
+  if (me.data === null) return <SignIn />;
+  if (!me.data) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background text-sm text-muted">
-        Loading StayOps...
+      <div className="p-8">
+        <ErrorState message="Cannot reach the server. Is it running?" onRetry={() => me.refetch()} />
       </div>
     );
   }
 
-  if (error) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background p-6 text-sm text-danger">
-        Cannot reach the server. Make sure the backend API is running on port 4000.
-      </div>
-    );
-  }
-
-  if (!user) {
-    return <SignIn />;
-  }
+  const user = me.data;
+  const signOut = async () => {
+    await api("/auth/logout", "POST");
+    queryClient.setQueryData(["me"], null);
+    queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
+  };
 
   return (
-    <Layout user={user} onSignOut={() => signOutMutation.mutate()}>
+    <Layout user={user} onSignOut={signOut}>
       <Routes>
-        <Route path="/" element={<OverviewPage />} />
-        <Route path="/bookings" element={<BookingsPage />} />
-        <Route path="/rooms" element={<RoomsPage user={user} />} />
-        <Route path="/guests" element={<GuestsPage />} />
-        {user.role === "ADMIN" && <Route path="/staff" element={<StaffPage user={user} />} />}
+        <Route path="/" element={<Overview user={user} />} />
+        <Route path="/bookings" element={<NotBuilt title="Bookings" />} />
+        <Route path="/rooms" element={<Rooms user={user} />} />
+        <Route path="/guests" element={<NotBuilt title="Guests" />} />
+        {user.role === "ADMIN" && <Route path="/staff" element={<NotBuilt title="Staff" />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>
