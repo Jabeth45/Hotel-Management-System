@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useSearchParams } from "react-router";
 import Layout from "./components/Layout";
 import { EmptyState, ErrorState, Loading } from "./components/ui/States";
 import BookingsPage from "./features/bookings/BookingsPage";
+import GuestsPage from "./features/guests/GuestsPage";
 import SignIn from "./features/auth/SignIn";
 import Overview from "./features/overview/Overview";
 import RoomsPage from "./features/rooms/RoomsPage";
@@ -50,7 +51,7 @@ export default function App() {
         <Route path="/" element={<Overview user={user} />} />
         <Route path="/bookings" element={<BookingsPage />} />
         <Route path="/rooms" element={<Rooms user={user} />} />
-        <Route path="/guests" element={<NotBuilt title="Guests" />} />
+        <Route path="/guests" element={<GuestsPage />} />
         {user.role === "ADMIN" && <Route path="/staff" element={<NotBuilt title="Staff" />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

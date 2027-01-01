@@ -1,6 +1,6 @@
 export type User = { id: string; email: string; role: "ADMIN" | "RECEPTIONIST" };
 
-export type Guest = { id: string; fullName: string; phone: string };
+export type Guest = { id: string; fullName: string; phone: string; email: string | null };
 
 export type Booking = {
   id: string;

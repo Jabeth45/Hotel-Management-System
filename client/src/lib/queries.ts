@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, ApiError, type Booking, type Room, type Summary, type User } from "./api";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, ApiError, type Booking, type Guest, type Room, type Summary, type User } from "./api";
 
 export type BookingRow = Booking & { createdAt: string; room: Room };
 
@@ -29,3 +29,11 @@ export function useAction() {
     onSettled: () => queryClient.invalidateQueries(),
   });
 }
+
+// Search runs on the server, which returns at most 50 guests
+export const useGuests = (search: string) =>
+  useQuery({
+    queryKey: ["guests", search],
+    queryFn: () => api<Guest[]>(`/guests?q=${encodeURIComponent(search)}`),
+    placeholderData: keepPreviousData,
+  });
