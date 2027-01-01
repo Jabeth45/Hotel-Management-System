@@ -6,9 +6,9 @@ const day = (n: number) => new Date(today().getTime() + n * 86_400_000);
 const images = ["/rooms/bedroom.svg", "/rooms/bed.svg", "/rooms/bath.svg"];
 
 const rooms = [
-  { number: "244", type: "Deluxe King Room", floor: 3, pricePerNight: 120, sizeSqft: 400, bedType: "King bed, sofa and table" },
-  { number: "245", type: "Ocean View Suite", floor: 3, pricePerNight: 160, sizeSqft: 520, bedType: "King bed and lounge sofa" },
-  { number: "301", type: "Twin Room", floor: 4, pricePerNight: 80, sizeSqft: 300, bedType: "Two single beds" },
+  { number: "244", type: "Deluxe King Room", floor: 3, pricePerNight: 4500, sizeSqft: 400, bedType: "King bed, sofa and table" },
+  { number: "245", type: "Ocean View Suite", floor: 3, pricePerNight: 6000, sizeSqft: 520, bedType: "King bed and lounge sofa" },
+  { number: "301", type: "Twin Room", floor: 4, pricePerNight: 3000, sizeSqft: 300, bedType: "Two single beds" },
 ];
 
 for (const room of rooms) {
@@ -44,7 +44,7 @@ for (const stay of stays) {
   if (await db.booking.findFirst({ where: { roomId: room.id, guestId: guest.id } })) continue;
   try {
     await db.booking.create({
-      data: { roomId: room.id, guestId: guest.id, checkIn: day(stay.from), checkOut: day(stay.to) },
+      data: { roomId: room.id, guestId: guest.id, checkIn: day(stay.from), checkOut: day(stay.to), nightlyRate: room.pricePerNight },
     });
   } catch {
     console.log(`Skipped ${stay.name}: room ${stay.room} is already booked then`);

@@ -15,7 +15,7 @@ const guest = await db.guest.create({ data: { fullName: "Test Guest", phone: "00
 
 const book = (from: string, to: string) =>
   db.booking.create({
-    data: { roomId: room.id, guestId: guest.id, checkIn: new Date(from), checkOut: new Date(to) },
+    data: { roomId: room.id, guestId: guest.id, checkIn: new Date(from), checkOut: new Date(to), nightlyRate: 100 },
   });
 
 async function expect(name: string, allowed: boolean, from: string, to: string) {

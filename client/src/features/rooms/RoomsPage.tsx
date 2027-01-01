@@ -3,8 +3,10 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Room, type RoomDetails, today, type User } from "../../lib/api";
+import { money } from "../../lib/format";
+import BookingFormDialog from "../bookings/BookingFormDialog";
 import Calendar from "./Calendar";
-import { BookingDialog, RoomDialog } from "./Dialogs";
+import { RoomDialog } from "./Dialogs";
 
 const date = (value: string) =>
   new Date(value).toLocaleDateString("en", { day: "2-digit", month: "short", timeZone: "UTC" });
@@ -188,7 +190,7 @@ export default function RoomsPage({ user, search }: { user: User; search: string
                     ["Type", room.type],
                     ["Status", room.status.toLowerCase()],
                     ["Capacity", `${room.capacityAdults} adults, ${room.capacityChildren} ${room.capacityChildren === 1 ? "child" : "children"}`],
-                    ["Price", `$${Number(room.pricePerNight)} per night`],
+                    ["Price", `${money(room.pricePerNight)} per night`],
                   ].map(([term, value]) => (
                     <div key={term} className="flex gap-2">
                       <dt className="font-medium">{term}:</dt>
@@ -256,7 +258,7 @@ export default function RoomsPage({ user, search }: { user: User; search: string
         </div>
       )}
 
-      {dialog === "booking" && room && <BookingDialog room={room} onClose={() => setDialog(undefined)} onSaved={() => saved()} />}
+      {dialog === "booking" && room && <BookingFormDialog room={room} onClose={() => setDialog(undefined)} onSaved={() => saved()} />}
       {dialog === "add" && <RoomDialog onClose={() => setDialog(undefined)} onSaved={saved} />}
       {dialog === "edit" && room && <RoomDialog room={room} onClose={() => setDialog(undefined)} onSaved={saved} />}
     </>

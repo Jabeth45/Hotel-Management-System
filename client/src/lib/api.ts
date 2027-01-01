@@ -6,6 +6,8 @@ export type Booking = {
   id: string;
   checkIn: string;
   checkOut: string;
+  nightlyRate: string;
+  createdAt: string;
   status: "CONFIRMED" | "CHECKED_IN" | "CHECKED_OUT" | "CANCELLED";
   room: { number: string; type: string };
   guest: Guest;

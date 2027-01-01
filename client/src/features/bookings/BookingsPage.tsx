@@ -1,184 +1,132 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarPlus, Search } from "lucide-react";
-import { useMemo, useState } from "react";
-import { BookingStatusBadge } from "../../components/StatusBadge";
-import { Button } from "../../components/ui/button";
-import { Card } from "../../components/ui/card";
-import { Input, Select } from "../../components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../components/ui/table";
-import { api, formatDate, today, type Booking, type BookingStatus } from "../../lib/api";
-import { NewBookingDialog } from "./NewBookingDialog";
+import { Plus, Search } from "lucide-react";
+import { useState } from "react";
+import ConfirmDialog from "../../components/ui/ConfirmDialog";
+import DataTable, { type Column } from "../../components/ui/DataTable";
+import { EmptyState, ErrorState, Loading } from "../../components/ui/States";
+import StatusBadge from "../../components/ui/StatusBadge";
+import { today } from "../../lib/api";
+import { money, nights, shortDate } from "../../lib/format";
+import { type BookingRow, useAction, useBookings } from "../../lib/queries";
+import BookingDetailsDialog from "./BookingDetailsDialog";
+import BookingFormDialog from "./BookingFormDialog";
+
+const filters = [
+  ["", "All statuses"],
+  ["CONFIRMED", "Booked"],
+  ["CHECKED_IN", "Staying"],
+  ["CHECKED_OUT", "Left"],
+  ["CANCELLED", "Cancelled"],
+];
+
+type Verb = "Check in" | "Check out" | "Cancel booking";
+const paths: Record<Verb, string> = { "Check in": "check-in", "Check out": "check-out", "Cancel booking": "cancel" };
 
 export default function BookingsPage() {
-  const qc = useQueryClient();
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"ALL" | BookingStatus>("ALL");
-  const [newOpen, setNewOpen] = useState(false);
-  const [error, setError] = useState("");
+  const bookings = useBookings();
+  const action = useAction();
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [details, setDetails] = useState<BookingRow>();
+  const [pending, setPending] = useState<{ verb: Verb; booking: BookingRow }>();
 
-  const { data: bookings = [], isLoading } = useQuery({
-    queryKey: ["bookings"],
-    queryFn: () => api<Booking[]>("/bookings"),
-  });
+  if (!bookings.data) {
+    return bookings.error ? <ErrorState message={bookings.error.message} onRetry={() => bookings.refetch()} /> : <Loading />;
+  }
 
-  const actionMutation = useMutation({
-    mutationFn: ({ id, action }: { id: string; action: "check-in" | "check-out" | "cancel" }) =>
-      api(`/bookings/${id}/${action}`, "POST"),
-    onSuccess: () => {
-      setError("");
-      qc.invalidateQueries({ queryKey: ["bookings"] });
-      qc.invalidateQueries({ queryKey: ["dashboard"] });
-      qc.invalidateQueries({ queryKey: ["rooms"] });
-    },
-    onError: (e: Error) => setError(e.message),
-  });
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return bookings.filter((b) => {
-      if (statusFilter !== "ALL" && b.status !== statusFilter) return false;
-      if (!q) return true;
-      return (
-        b.guest.fullName.toLowerCase().includes(q) ||
-        b.guest.phone.toLowerCase().includes(q) ||
-        b.room.number.toLowerCase().includes(q) ||
-        b.room.type.toLowerCase().includes(q)
-      );
-    });
-  }, [bookings, search, statusFilter]);
-
+  const needle = query.trim().toLowerCase();
+  const rows = bookings.data.filter(
+    (b) =>
+      (!status || b.status === status) &&
+      [b.guest.fullName, b.guest.phone, b.room.number].some((v) => v.toLowerCase().includes(needle)),
+  );
   const now = today();
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">Bookings</h1>
-          <p className="text-sm text-muted">Manage reservations, check-ins, check-outs, and cancellations</p>
+  const button = (verb: Verb, b: BookingRow, label: string = verb) => (
+    <button onClick={() => setPending({ verb, booking: b })} disabled={action.isPending} className="btn-line">
+      {label}
+    </button>
+  );
+
+  const columns: Column<BookingRow>[] = [
+    {
+      header: "Guest",
+      cell: (b) => (
+        <>
+          <span className="block font-medium">{b.guest.fullName}</span>
+          <span className="block text-muted">{b.guest.phone}</span>
+        </>
+      ),
+    },
+    { header: "Room", cell: (b) => b.room.number },
+    { header: "Stay", cell: (b) => `${shortDate(b.checkIn)} to ${shortDate(b.checkOut)}` },
+    { header: "Total", cell: (b) => money(nights(b.checkIn, b.checkOut) * Number(b.nightlyRate)) },
+    { header: "Status", cell: (b) => <StatusBadge status={b.status} /> },
+    {
+      header: "Actions",
+      cell: (b) => (
+        <div className="flex flex-wrap justify-end gap-2 md:justify-start">
+          <button onClick={() => setDetails(b)} className="btn-line">
+            Details
+          </button>
+          {b.status === "CONFIRMED" && b.checkIn.slice(0, 10) <= now && now < b.checkOut.slice(0, 10) && button("Check in", b)}
+          {b.status === "CHECKED_IN" && button("Check out", b)}
+          {b.status === "CONFIRMED" && button("Cancel booking", b, "Cancel")}
         </div>
-        <Button size="sm" onClick={() => setNewOpen(true)}>
-          <CalendarPlus className="h-4 w-4" />
-          New Booking
-        </Button>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold">Bookings</h1>
+        <button onClick={() => setCreating(true)} className="btn flex items-center gap-1.5">
+          <Plus size={16} aria-hidden /> New booking
+        </button>
       </div>
 
-      {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          {error}
-        </div>
-      )}
+      {action.error && <ErrorState message={action.error.message} />}
 
-      {/* Filters */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-muted" />
-          <Input
-            placeholder="Search guest, phone, or room..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="relative sm:max-w-xs sm:flex-1">
+          <Search size={16} className="absolute top-2.5 left-3 text-muted" aria-hidden />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Guest, phone or room"
+            aria-label="Search bookings"
+            className="input pl-9"
           />
         </div>
-        <Select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as "ALL" | BookingStatus)}
-          className="sm:w-44"
-        >
-          <option value="ALL">All Statuses</option>
-          <option value="CONFIRMED">Confirmed</option>
-          <option value="CHECKED_IN">Checked In</option>
-          <option value="CHECKED_OUT">Checked Out</option>
-          <option value="CANCELLED">Cancelled</option>
-        </Select>
+        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status" className="input sm:w-48">
+          {filters.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
       </div>
 
-      <Card>
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead>Guest</TableHead>
-              <TableHead>Room</TableHead>
-              <TableHead>Check-in</TableHead>
-              <TableHead>Check-out</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-sm text-muted">
-                  Loading bookings...
-                </TableCell>
-              </TableRow>
-            ) : filtered.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-sm text-muted">
-                  No bookings match your filters.
-                </TableCell>
-              </TableRow>
-            ) : (
-              filtered.map((b) => {
-                const canCheckIn =
-                  b.status === "CONFIRMED" && now >= b.checkIn.slice(0, 10) && now < b.checkOut.slice(0, 10);
-                return (
-                  <TableRow key={b.id}>
-                    <TableCell>
-                      <p className="font-medium text-foreground">{b.guest.fullName}</p>
-                      <p className="text-xs text-muted">{b.guest.phone}</p>
-                    </TableCell>
-                    <TableCell>
-                      <p className="font-medium text-foreground">Room {b.room.number}</p>
-                      <p className="text-xs text-muted">{b.room.type}</p>
-                    </TableCell>
-                    <TableCell className="text-muted">{formatDate(b.checkIn)}</TableCell>
-                    <TableCell className="text-muted">{formatDate(b.checkOut)}</TableCell>
-                    <TableCell>
-                      <BookingStatusBadge status={b.status} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="inline-flex items-center gap-2">
-                        {b.status === "CONFIRMED" && (
-                          <>
-                            <Button
-                              size="sm"
-                              disabled={!canCheckIn || actionMutation.isPending}
-                              title={canCheckIn ? "Check in guest" : "Check-in is only allowed during stay dates"}
-                              onClick={() => actionMutation.mutate({ id: b.id, action: "check-in" })}
-                            >
-                              Check In
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={actionMutation.isPending}
-                              onClick={() => actionMutation.mutate({ id: b.id, action: "cancel" })}
-                            >
-                              Cancel
-                            </Button>
-                          </>
-                        )}
-                        {b.status === "CHECKED_IN" && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={actionMutation.isPending}
-                            onClick={() => actionMutation.mutate({ id: b.id, action: "check-out" })}
-                          >
-                            Check Out
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </Card>
+      <section className="card p-5">
+        {rows.length === 0 ? (
+          <EmptyState text={bookings.data.length === 0 ? "No bookings yet." : "Nothing matches your search."} />
+        ) : (
+          <DataTable columns={columns} rows={rows} />
+        )}
+        {bookings.data.length === 100 && <p className="pt-3 text-sm text-muted">Showing the latest 100 by check-in date.</p>}
+      </section>
 
-      <NewBookingDialog open={newOpen} onClose={() => setNewOpen(false)} />
+      {creating && <BookingFormDialog onClose={() => setCreating(false)} />}
+      {details && <BookingDetailsDialog booking={details} onClose={() => setDetails(undefined)} />}
+      {pending && (
+        <ConfirmDialog
+          title={`${pending.verb} for ${pending.booking.guest.fullName}, room ${pending.booking.room.number}?`}
+          action={pending.verb}
+          onConfirm={() => action.mutate(`/bookings/${pending.booking.id}/${paths[pending.verb]}`)}
+          onClose={() => setPending(undefined)}
+        />
+      )}
     </div>
   );
 }

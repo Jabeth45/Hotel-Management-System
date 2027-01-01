@@ -74,6 +74,7 @@ model Booking {
   guestId   String
   checkIn   DateTime      @db.Date
   checkOut  DateTime      @db.Date
+  nightlyRate Decimal     @db.Decimal(10, 2)
   status    BookingStatus @default(CONFIRMED)
   createdAt DateTime      @default(now())
   room      Room          @relation(fields: [roomId], references: [id])

@@ -37,7 +37,8 @@ bookingsRouter.post("/", async (req, res) => {
   if (room.status === "MAINTENANCE") throw new HttpError(409, "Room is under maintenance");
 
   // Double bookings are blocked by the database itself
-  const created = await db.booking.create({ data, include: details });
+  // The price comes from the room, never from the browser
+  const created = await db.booking.create({ data: { ...data, nightlyRate: room.pricePerNight }, include: details });
   await audit("booking_created", res.locals.user.id, created.id);
   res.status(201).json(created);
 });

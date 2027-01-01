@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, Route, Routes, useSearchParams } from "react-router";
 import Layout from "./components/Layout";
 import { EmptyState, ErrorState, Loading } from "./components/ui/States";
+import BookingsPage from "./features/bookings/BookingsPage";
 import SignIn from "./features/auth/SignIn";
 import Overview from "./features/overview/Overview";
 import RoomsPage from "./features/rooms/RoomsPage";
@@ -47,7 +48,7 @@ export default function App() {
     <Layout user={user} onSignOut={signOut}>
       <Routes>
         <Route path="/" element={<Overview user={user} />} />
-        <Route path="/bookings" element={<NotBuilt title="Bookings" />} />
+        <Route path="/bookings" element={<BookingsPage />} />
         <Route path="/rooms" element={<Rooms user={user} />} />
         <Route path="/guests" element={<NotBuilt title="Guests" />} />
         {user.role === "ADMIN" && <Route path="/staff" element={<NotBuilt title="Staff" />} />}
