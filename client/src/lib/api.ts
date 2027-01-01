@@ -1,15 +1,22 @@
-export type User = { id: string; email: string; role: "ADMIN" | "RECEPTIONIST" };
-
-export type Guest = { id: string; fullName: string; phone: string };
-
-export type Booking = {
+export type User = {
   id: string;
-  checkIn: string;
-  checkOut: string;
-  status: "CONFIRMED" | "CHECKED_IN" | "CHECKED_OUT" | "CANCELLED";
-  room: { number: string; type: string };
-  guest: Guest;
+  email: string;
+  role: "ADMIN" | "RECEPTIONIST";
 };
+
+export type StaffMember = User & {
+  isActive: boolean;
+};
+
+export type Guest = {
+  id: string;
+  fullName: string;
+  phone: string;
+  email?: string | null;
+};
+
+export type RoomStatus = "AVAILABLE" | "OCCUPIED" | "CLEANING" | "MAINTENANCE";
+export type BookingStatus = "CONFIRMED" | "CHECKED_IN" | "CHECKED_OUT" | "CANCELLED";
 
 export type Room = {
   id: string;
@@ -17,7 +24,7 @@ export type Room = {
   type: string;
   floor: number;
   pricePerNight: string;
-  status: "AVAILABLE" | "OCCUPIED" | "CLEANING" | "MAINTENANCE";
+  status: RoomStatus;
   description: string | null;
   sizeSqft: number | null;
   capacityAdults: number;
@@ -32,7 +39,21 @@ export type Room = {
   images: string[];
 };
 
-export type RoomDetails = Room & { bookings: Omit<Booking, "room">[] };
+export type Booking = {
+  id: string;
+  roomId: string;
+  guestId: string;
+  checkIn: string;
+  checkOut: string;
+  status: BookingStatus;
+  createdAt?: string;
+  room: { id?: string; number: string; type: string; pricePerNight?: string };
+  guest: Guest;
+};
+
+export type RoomDetails = Room & {
+  bookings: Omit<Booking, "room">[];
+};
 
 export type Summary = {
   totalRooms: number;
@@ -68,6 +89,26 @@ export async function api<T>(path: string, method = "GET", data?: unknown): Prom
   return body as T;
 }
 
-// Today in the hotel's time zone, as YYYY-MM-DD
 export const today = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Addis_Ababa" }).format(new Date());
+
+export function formatDate(iso: string) {
+  const datePart = iso.slice(0, 10);
+  const [y, m, d] = datePart.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(y, m - 1, d));
+}
+
+export function formatCurrency(value: string | number) {
+  const num = typeof value === "string" ? Number(value) : value;
+  if (Number.isNaN(num)) return String(value);
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(num);
+}

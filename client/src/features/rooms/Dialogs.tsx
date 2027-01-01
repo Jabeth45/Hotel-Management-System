@@ -31,7 +31,7 @@ function FormDialog(props: { title: string; onClose: () => void; save: (v: Value
       <form onSubmit={submit} className="space-y-3">
         {props.children}
         {error && (
-          <p role="alert" className="text-sm text-accent">
+          <p role="alert" className="text-sm text-bad">
             {error}
           </p>
         )}
@@ -57,19 +57,34 @@ function Field({ label, ...input }: { label: string } & React.InputHTMLAttribute
   );
 }
 
-export function BookingDialog({ room, onClose, onSaved }: { room: Room; onClose: () => void; onSaved: () => void }) {
+type BookingProps = { room?: Room; rooms?: Room[]; onClose: () => void; onSaved: () => void };
+
+// Pass one room, or a list to choose from
+export function BookingDialog({ room, rooms = [], onClose, onSaved }: BookingProps) {
   const save = async (v: Values) => {
     const phone = v.phone.trim();
     const found = await api<Guest[]>(`/guests?q=${encodeURIComponent(phone)}`);
     const guest =
       found.find((g) => g.phone === phone) ??
       (await api<Guest>("/guests", "POST", { fullName: v.fullName, phone }));
-    await api("/bookings", "POST", { roomId: room.id, guestId: guest.id, checkIn: v.checkIn, checkOut: v.checkOut });
+    await api("/bookings", "POST", { roomId: room?.id ?? v.roomId, guestId: guest.id, checkIn: v.checkIn, checkOut: v.checkOut });
     onSaved();
   };
 
   return (
-    <FormDialog title={`New booking, room ${room.number}`} onClose={onClose} save={save}>
+    <FormDialog title={room ? `New booking, room ${room.number}` : "New booking"} onClose={onClose} save={save}>
+      {!room && (
+        <label className="block text-sm text-muted">
+          Room
+          <select name="roomId" required className="input mt-1 text-text">
+            {rooms.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.number}, {r.type}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <Field label="Guest name" name="fullName" required minLength={2} />
       <Field label="Phone" name="phone" type="tel" required placeholder="+251911000000" />
       <div className="grid grid-cols-2 gap-3">

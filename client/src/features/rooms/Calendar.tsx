@@ -19,7 +19,7 @@ export default function Calendar({ bookings }: { bookings: RoomDetails["bookings
   // A night is booked from check-in up to, not including, check-out
   const style = (date: string) => {
     const stay = bookings.find((b) => date >= b.checkIn.slice(0, 10) && date < b.checkOut.slice(0, 10));
-    if (stay) return stay.checkIn.slice(0, 10) === date ? "bg-accent text-white" : "bg-accent/20 text-accent";
+    if (stay) return stay.checkIn.slice(0, 10) === date ? "bg-accent text-white" : "bg-accent/15 text-link";
     return date === now ? "ring-1 ring-accent" : "";
   };
 
