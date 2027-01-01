@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0f1115;
+  --color-card: #181b22;
+  --color-line: #262a33;
+  --color-text: #e6e8ec;
+  --color-muted: #9aa1ad;
+  --color-accent: #e8552d;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-bg text-text antialiased;
+}
